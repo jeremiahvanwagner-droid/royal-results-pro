@@ -1,0 +1,28 @@
+name: Verify Royal Results quote build
+on:
+  push:
+    branches: ['royal/quote-intake-20261231']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --global pnpm@10.4.1
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check-royal-quotes.mjs
+      - run: pnpm build
+      - run: grep -q 'RR_QUOTE_DIR' dist/index.js && grep -q 'Review request' dist/public/assets/*.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: royal-results-dist
+          path: dist/
+          retention-days: 5
+      - run: pnpm check
