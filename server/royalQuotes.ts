@@ -35,7 +35,10 @@ type State = {
 const running = new Set<string>();
 export async function sendQuote(input: Quote) {
   const q = quoteSchema.parse(input);
-  const token = process.env.GHL_API_KEY;
+  const token = process.env.GHL_API_KEY?.trim()
+    .replace(/^(['"])(.*)\1$/, "$2")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
   if (!token) throw Error("Intake unavailable");
   const root =
     process.env.RR_QUOTE_DIR || join(homedir(), ".royal-results", "requests");
@@ -71,7 +74,17 @@ export async function sendQuote(input: Quote) {
       await writeFile(tmp, JSON.stringify(state), { mode: 0o600, flush: true });
       await rename(tmp, file);
     };
-    const post = async (path: string, payload: object, step: string) => {
+    const post = async (
+      path: string,
+      payload: object,
+      step: string,
+    ): Promise<{
+      success?: boolean;
+      id?: string;
+      contact?: { id: string; locationId?: string };
+      opportunity?: { id: string };
+      note?: { id: string };
+    }> => {
       state.pending = step;
       await save();
       const r = await fetch("https://services.leadconnectorhq.com/" + path, {
@@ -85,9 +98,19 @@ export async function sendQuote(input: Quote) {
         signal: AbortSignal.timeout(10000),
       });
       if (!r.ok) {
+        // Only report the stage, status, and internal reference. Never log CRM response bodies.
+        console.error("RR delivery", q.id, step, r.status);
         if ([400, 401, 403, 404, 422, 429].includes(r.status)) {
           delete state.pending;
           await save();
+        }
+        if (
+          step === "contact" &&
+          [400, 422].includes(r.status) &&
+          "customFields" in payload
+        ) {
+          const { customFields: _fields, ...basic } = payload;
+          return post("contacts/upsert", basic, "basic-contact");
         }
         throw Error("Delivery failed");
       }
@@ -123,7 +146,10 @@ export async function sendQuote(input: Quote) {
           source,
           customFields: [
             { key: "lead_source_detail", field_value: "royalresults.pro" },
-            { key: "preferred_contact_method", field_value: q.channel },
+            {
+              key: "preferred_contact_method",
+              field_value: q.channel === "Phone" ? "Phone call" : "Email",
+            },
             ...(privateCall
               ? []
               : [
