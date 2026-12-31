@@ -1,3 +1,5 @@
+import {quoteSchema} from '../shared/royalQuotes'
+import {sendQuote,limit} from './royalQuotes'
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -34,6 +36,11 @@ export const appRouter = router({
                 const url = await createDonationCheckoutSession(input);
                 return { url };
             }),
+    }),
+
+    quote: publicProcedure.input(quoteSchema).mutation(({input,ctx})=>{
+        limit(ctx.req.ip || ctx.req.socket.remoteAddress || 'unknown')
+        return sendQuote(input)
     }),
 
     contact: router({
@@ -192,3 +199,4 @@ export const appRouter = router({
 });
 
 export type AppRouter = typeof appRouter;
+

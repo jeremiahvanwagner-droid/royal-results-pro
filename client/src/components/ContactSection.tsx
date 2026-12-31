@@ -3,11 +3,8 @@
  * Regal Noir: split layout, gold icon accents, Cinzel labels
  */
 
-import { useState } from "react";
-import { Phone, Mail, MapPin, Send, Loader2 } from "lucide-react";
-import { toast } from "sonner";
-import { trpc } from "@/lib/trpc";
-
+import QuoteForm from "./QuoteForm";
+import { Phone, Mail, MapPin } from "lucide-react";
 const contactInfo = [
   {
     icon: Phone,
@@ -30,56 +27,6 @@ const contactInfo = [
 ];
 
 export default function ContactSection() {
-  const [form, setForm] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    service: "",
-    message: "",
-  });
-
-  const submitContact = trpc.contact.submit.useMutation({
-    onSuccess: () => {
-      toast.success("Message sent! We'll be in touch shortly. 👑", { duration: 4000 });
-      setForm({ name: "", phone: "", email: "", service: "", message: "" });
-    },
-    onError: (err) => {
-      toast.error(`Failed to send message: ${err.message}`);
-    },
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.name || !form.email || !form.message) {
-      toast.error("Please fill in all required fields.");
-      return;
-    }
-    submitContact.mutate({
-      name: form.name,
-      email: form.email,
-      phone: form.phone || undefined,
-      service: form.service || undefined,
-      message: form.message,
-    });
-  };
-
-  const inputStyle = {
-    background: "oklch(0.08 0.015 290)",
-    border: "1px solid oklch(0.22 0.025 290)",
-    color: "oklch(0.90 0.008 80)",
-    fontFamily: "'Lato', sans-serif",
-  };
-
-  const labelStyle = {
-    fontFamily: "'Cinzel', serif",
-    color: "oklch(0.65 0.01 285)",
-    fontSize: "0.65rem",
-    letterSpacing: "0.15em",
-    textTransform: "uppercase" as const,
-  };
-
-  const isLoading = submitContact.isPending;
-
   return (
     <section
       id="contact"
@@ -131,7 +78,7 @@ export default function ContactSection() {
                   <item.icon className="w-5 h-5" style={{ color: "oklch(0.72 0.14 82)" }} />
                 </div>
                 <div>
-                  <p style={labelStyle}>{item.label}</p>
+                  <p className="text-xs uppercase tracking-widest text-[#cabed9]">{item.label}</p>
                   {item.label === "Email Us" ? (
                     <a
                       href={`mailto:${item.value}`}
@@ -191,103 +138,12 @@ export default function ContactSection() {
             className="p-8 rounded-sm"
             style={{ background: "oklch(0.10 0.018 290)", border: "1px solid oklch(0.18 0.025 290)" }}
           >
-            <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <label style={labelStyle}>Full Name *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Your Name"
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full px-4 py-3 rounded-sm text-sm outline-none transition-all duration-300"
-                    style={inputStyle}
-                    onFocus={(e) => (e.currentTarget.style.borderColor = "oklch(0.72 0.14 82/0.6)")}
-                    onBlur={(e) => (e.currentTarget.style.borderColor = "oklch(0.22 0.025 290)")}
-                  />
-                </div>
-                <div>
-                  <label style={labelStyle}>Phone Number</label>
-                  <input
-                    type="tel"
-                    placeholder="(555) 000-0000"
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    className="w-full px-4 py-3 rounded-sm text-sm outline-none transition-all duration-300"
-                    style={inputStyle}
-                    onFocus={(e) => (e.currentTarget.style.borderColor = "oklch(0.72 0.14 82/0.6)")}
-                    onBlur={(e) => (e.currentTarget.style.borderColor = "oklch(0.22 0.025 290)")}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label style={labelStyle}>Email Address *</label>
-                <input
-                  type="email"
-                  required
-                  placeholder="email@example.com"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full px-4 py-3 rounded-sm text-sm outline-none transition-all duration-300"
-                  style={inputStyle}
-                  onFocus={(e) => (e.currentTarget.style.borderColor = "oklch(0.72 0.14 82/0.6)")}
-                  onBlur={(e) => (e.currentTarget.style.borderColor = "oklch(0.22 0.025 290)")}
-                />
-              </div>
-
-              <div>
-                <label style={labelStyle}>Service of Interest</label>
-                <select
-                  value={form.service}
-                  onChange={(e) => setForm({ ...form, service: e.target.value })}
-                  className="w-full px-4 py-3 rounded-sm text-sm outline-none transition-all duration-300"
-                  style={inputStyle}
-                  onFocus={(e) => (e.currentTarget.style.borderColor = "oklch(0.72 0.14 82/0.6)")}
-                  onBlur={(e) => (e.currentTarget.style.borderColor = "oklch(0.22 0.025 290)")}
-                >
-                  <option value="" style={{ background: "oklch(0.08 0.015 290)" }}>Select a service...</option>
-                  <option value="counseling" style={{ background: "oklch(0.08 0.015 290)" }}>Counseling</option>
-                  <option value="mentorship" style={{ background: "oklch(0.08 0.015 290)" }}>Mentorship</option>
-                  <option value="events" style={{ background: "oklch(0.08 0.015 290)" }}>Event Set-Up</option>
-                  <option value="detailing" style={{ background: "oklch(0.08 0.015 290)" }}>Car Detailing</option>
-                  <option value="bodyrepair" style={{ background: "oklch(0.08 0.015 290)" }}>Car Body Repair</option>
-                  <option value="webdev" style={{ background: "oklch(0.08 0.015 290)" }}>Website Development</option>
-                  <option value="other" style={{ background: "oklch(0.08 0.015 290)" }}>Other / General Inquiry</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={labelStyle}>Message *</label>
-                <textarea
-                  rows={5}
-                  required
-                  placeholder="Tell us how we can help you..."
-                  value={form.message}
-                  onChange={(e) => setForm({ ...form, message: e.target.value })}
-                  className="w-full px-4 py-3 rounded-sm text-sm outline-none transition-all duration-300 resize-none"
-                  style={inputStyle}
-                  onFocus={(e) => (e.currentTarget.style.borderColor = "oklch(0.72 0.14 82/0.6)")}
-                  onBlur={(e) => (e.currentTarget.style.borderColor = "oklch(0.22 0.025 290)")}
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="btn-gold py-4 rounded-sm text-sm flex items-center justify-center gap-2 w-full disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {isLoading ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</>
-                ) : (
-                  <><Send className="w-4 h-4" /> Send Message</>
-                )}
-              </button>
-            </form>
+            <QuoteForm />
           </div>
         </div>
       </div>
     </section>
   );
 }
+
+
