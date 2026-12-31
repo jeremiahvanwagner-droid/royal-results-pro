@@ -220,6 +220,7 @@ function ServiceCard({
         {/* CTA */}
         <button
           onClick={() => {
+            window.dispatchEvent(new CustomEvent("royal-quote",{detail:service.title}));
             const el = document.querySelector("#contact");
             if (el) el.scrollIntoView({ behavior: "smooth" });
           }}
@@ -240,9 +241,10 @@ function ServiceCard({
             (e.currentTarget as HTMLButtonElement).style.color = "oklch(0.72 0.14 82)";
           }}
         >
-          Inquire Now
+          {service.title === "Counseling" ? "Support & Callback Options" : "Request a Quote"}
         </button>
       </div>
     </div>
   );
 }
+
