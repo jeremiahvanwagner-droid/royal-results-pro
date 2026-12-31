@@ -1,7 +1,7 @@
 name: Verify Royal Results quote build
 on:
   push:
-    branches: ['royal/quote-intake-20261231']
+    branches: ['royal/quote-*']
 permissions:
   contents: read
 jobs:

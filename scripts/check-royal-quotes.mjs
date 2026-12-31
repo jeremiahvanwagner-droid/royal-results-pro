@@ -32,6 +32,8 @@ try {
   globalThis.fetch = async (url, init) => {
     const body = JSON.parse(init.body);
     calls.push({ url, body });
+    if (body.firstName === "Fallback" && body.customFields)
+      return new Response("{}", { status: 422 });
     if (failure && url.endsWith("opportunities/"))
       return new Response("{}", { status: failure });
     return Response.json(
@@ -105,6 +107,11 @@ try {
   failure = 422;
   await assert.rejects(sendQuote(q));
   assert.equal(calls[0].body.phone, "+12105550123");
+  assert.equal(
+    calls[0].body.customFields.find((x) => x.key === "preferred_contact_method")
+      .field_value,
+    "Phone call",
+  );
   failure = 0;
   await sendQuote(q);
   assert.equal(calls.filter((c) => c.url.endsWith("upsert")).length, 1);
@@ -115,6 +122,15 @@ try {
   await assert.rejects(sendQuote(q));
   await assert.rejects(sendQuote(q));
   assert.equal(calls.filter((c) => c.url.endsWith("opportunities/")).length, 1);
+  failure = 0;
+  calls = [];
+  await sendQuote({
+    ...make("webdev", "Custom Design"),
+    name: "Fallback Test",
+  });
+  assert.equal(calls.filter((c) => c.url.endsWith("upsert")).length, 2);
+  assert.equal(calls[1].body.customFields, undefined);
+  assert.ok(calls.at(-1).body.body.includes("Custom Design"));
   for (let i = 0; i < 12; i++) limit("test");
   assert.throws(() => limit("test"));
   console.log(
