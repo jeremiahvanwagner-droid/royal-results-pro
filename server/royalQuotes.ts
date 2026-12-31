@@ -66,12 +66,12 @@ export async function sendQuote(input: Quote) {
     if (state.digest !== digest) throw Error("New request required");
     if (state.done) return { id: q.id };
     if (state.pending) throw Error("Manual reconciliation required");
-    async function save() {
+    const save = async () => {
       const tmp = file + "." + randomUUID();
       await writeFile(tmp, JSON.stringify(state), { mode: 0o600, flush: true });
       await rename(tmp, file);
-    }
-    async function post(path: string, payload: object, step: string) {
+    };
+    const post = async (path: string, payload: object, step: string) => {
       state.pending = step;
       await save();
       const r = await fetch("https://services.leadconnectorhq.com/" + path, {
@@ -94,7 +94,7 @@ export async function sendQuote(input: Quote) {
       const result = await r.json();
       if (result.success === false) throw Error("Rejected");
       return result;
-    }
+    };
     const privateCall = q.service === "counseling";
     const title = privateCall ? "Private callback" : services[q.service].title;
     const [firstName, ...rest] = q.name.split(/\s+/);
